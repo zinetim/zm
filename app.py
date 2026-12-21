@@ -2,7 +2,14 @@ import os
 import re
 from datetime import datetime, timedelta
 from functools import wraps
+import io
 import uuid
+from reportlab.lib.colors import HexColor
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.utils import simpleSplit
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
 
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect,
                    render_template, request, session, url_for)
@@ -92,8 +99,22 @@ class Certificate(db.Model):
     rank = db.Column(db.Integer, nullable=False)
     avg = db.Column(db.Integer, default=0)
     code = db.Column(db.String(12), unique=True, default=lambda: uuid.uuid4().hex[:12].upper())
+    kind = db.Column(db.String(20), default="monthly")
+    title = db.Column(db.String(200), default="")
+    note = db.Column(db.Text, default="")
     created = db.Column(db.DateTime, default=datetime.utcnow)
     user = db.relationship("User")
+
+
+class Notification(db.Model):
+    __tablename__ = "notifications"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    kind = db.Column(db.String(20), default="info")
+    title = db.Column(db.String(200), nullable=False)
+    body = db.Column(db.Text, default="")
+    read = db.Column(db.Boolean, default=False)
+    created = db.Column(db.DateTime, default=datetime.utcnow)
 
 
 # ---------- helpers ----------
@@ -179,7 +200,9 @@ def award_monthly():
         if m >= cur or Certificate.query.filter_by(month=m).first():
             continue
         for i, r in enumerate(month_ranking(m), 1):
-            db.session.add(Certificate(user_id=r["uid"], month=m, rank=i, avg=r["avg"]))
+            title = f"{MONTHS[int(m[5:]) - 1]} {m[:4]} · {i}-ci yer"
+            db.session.add(Certificate(user_id=r["uid"], month=m, rank=i, avg=r["avg"], kind="monthly", title=title))
+            notify(r["uid"], "Aylıq sertifikat", f"{title}. Sertifikatınız hazırdır!", "certificate")
             added = True
     if added:
         db.session.commit()
@@ -237,7 +260,7 @@ def dashboard():
     done = {a.test_id: a.id for a in mine}
     prev = datetime.utcnow().replace(day=1) - timedelta(days=1)
     certs = Certificate.query.filter_by(user_id=g.user.id).order_by(Certificate.id.desc()).all()
-    cert_rows = [{"id": c.id, "rank": c.rank, "label": f"{MONTHS[int(c.month[5:]) - 1]} {c.month[:4]}"} for c in certs]
+    cert_rows = [{"id": c.id, "rank": c.rank, "label": c.title or c.month} for c in certs]
     return render_template("index.html", lessons=lessons, tests=tests, my=mine[:10], done=done,
                            board=leaderboard()[:10], winners=month_ranking(prev.strftime("%Y-%m")),
                            last_month_name=f"{MONTHS[prev.month - 1]} {prev.year}", cert_rows=cert_rows)
@@ -279,6 +302,9 @@ def take_test(tid):
         a = Attempt(user_id=g.user.id, test_id=t.id, score=score, total=len(t.questions))
         db.session.add(a)
         db.session.commit()
+        pct = score_pct(score, len(t.questions))
+        notify(g.user.id, f"«{t.title}» tamamlandı", motivation(score, len(t.questions)),
+               "success" if pct >= 80 else "info")
         return redirect(url_for("result", aid=a.id))
     return render_template("test.html", t=t)
 
@@ -357,6 +383,7 @@ def user_delete(uid):
         db.session.execute(test_users.delete().where(test_users.c.user_id == u.id))
         Attempt.query.filter_by(user_id=u.id).delete()
         Certificate.query.filter_by(user_id=u.id).delete()
+        Notification.query.filter_by(user_id=u.id).delete()
         db.session.delete(u)
         db.session.commit()
     return redirect(url_for("users"))
@@ -384,6 +411,9 @@ def lesson_form(lid=None):
             flash("YouTube linki tanınmadı, video əlavə olunmadı.")
         db.session.add(l)
         db.session.commit()
+        if lid is None:
+            for u in User.query.filter_by(is_admin=False, active=True).all():
+                notify(u.id, "Yeni dərs", f"«{l.title}» dərsi əlavə olundu.", "info")
         flash("Dərs yadda saxlanıldı.")
         return redirect(url_for("lessons_admin"))
     return render_template("admin/lesson_form.html", l=l)
@@ -426,6 +456,10 @@ def test_form(tid=None):
                 t.questions.append(Question(text=text, options=[opts[j] for j in keep], correct=keep.index(c)))
         db.session.add(t)
         db.session.commit()
+        if tid is None:
+            targets = User.query.filter_by(is_admin=False, active=True).all() if t.public else list(t.assigned)
+            for u in targets:
+                notify(u.id, "Yeni test", f"«{t.title}» testi əlavə olundu.", "info")
         flash(f"Test saxlanıldı: {len(t.questions)} sual.")
         return redirect(url_for("tests_admin"))
     users_list = User.query.filter_by(is_admin=False).order_by(User.name).all()
@@ -440,19 +474,130 @@ def test_delete(tid):
     return redirect(url_for("tests_admin"))
 
 
+FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "fonts")
+pdfmetrics.registerFont(TTFont("DV", os.path.join(FONT_DIR, "DejaVuSans.ttf")))
+pdfmetrics.registerFont(TTFont("DV-B", os.path.join(FONT_DIR, "DejaVuSans-Bold.ttf")))
+
+
+def notify(uid, title, body="", kind="info"):
+    db.session.add(Notification(user_id=uid, title=title, body=body, kind=kind))
+    db.session.commit()
+
+
+def migrate():
+    # Köhnə verilənlər bazasına yeni sütunları əlavə edir (artıq varsa səssizcə keçir).
+    from sqlalchemy import text
+    for sql in ("ALTER TABLE certificates ADD COLUMN kind VARCHAR(20) DEFAULT 'monthly'",
+                "ALTER TABLE certificates ADD COLUMN title VARCHAR(200) DEFAULT ''",
+                "ALTER TABLE certificates ADD COLUMN note TEXT DEFAULT ''"):
+        try:
+            with db.engine.begin() as conn:
+                conn.execute(text(sql))
+        except Exception:
+            pass
+
+
+def make_pdf(c):
+    buf = io.BytesIO()
+    W, H = landscape(A4)
+    cv = canvas.Canvas(buf, pagesize=(W, H))
+    cv.setTitle(f"Sertifikat {c.code}")
+    cv.setAuthor(TRAINER)
+    cv.setFillColor(HexColor("#f0fdfa")); cv.rect(0, 0, W, H, stroke=0, fill=1)
+    cv.setFillColor(HexColor("#ccfbf1")); cv.circle(0, H, 230, stroke=0, fill=1)
+    cv.setFillColor(HexColor("#99f6e4")); cv.circle(W, 0, 170, stroke=0, fill=1)
+    cv.setStrokeColor(HexColor("#0d9488")); cv.setLineWidth(6); cv.rect(28, 28, W - 56, H - 56, stroke=1, fill=0)
+    cv.setStrokeColor(HexColor("#5eead4")); cv.setLineWidth(1.2); cv.rect(42, 42, W - 84, H - 84, stroke=1, fill=0)
+    cv.setFillColor(HexColor("#0d9488")); cv.setFont("DV-B", 13)
+    cv.drawCentredString(W / 2, H - 92, "TƏLİM PLATFORMASI · SERTİFİKAT")
+    cv.setFillColor(HexColor("#0f172a")); cv.setFont("DV-B", 38)
+    cv.drawCentredString(W / 2, H - 150, c.title or "Sertifikat")
+    cv.setFillColor(HexColor("#475569")); cv.setFont("DV", 15)
+    cv.drawCentredString(W / 2, H - 186, "Bu sertifikat təqdim olunur")
+    cv.setFillColor(HexColor("#0d9488")); cv.setFont("DV-B", 34)
+    cv.drawCentredString(W / 2, H - 238, c.user.name)
+    if c.kind == "monthly":
+        month_name = f"{MONTHS[int(c.month[5:]) - 1]} {c.month[:4]}"
+        body = f"{month_name} ayında platformanın {c.rank}-ci yeri üzrə ən yüksək orta nəticəni ({c.avg}%) göstərdiyinə görə."
+    else:
+        body = c.note or "Təlim platformasındakı əla iştirakınıza və çalışqanlığınıza görə."
+    cv.setFillColor(HexColor("#334155")); cv.setFont("DV", 14)
+    y = H - 280
+    for line in simpleSplit(body, "DV", 14, W - 220):
+        cv.drawCentredString(W / 2, y, line)
+        y -= 22
+    cv.setStrokeColor(HexColor("#94a3b8")); cv.setLineWidth(1)
+    cv.line(150, 120, 390, 120); cv.line(W - 390, 120, W - 150, 120)
+    cv.setFillColor(HexColor("#0f172a")); cv.setFont("DV-B", 13)
+    cv.drawCentredString(270, 100, TRAINER)
+    cv.drawCentredString(W - 270, 100, c.created.strftime("%d.%m.%Y"))
+    cv.setFillColor(HexColor("#64748b")); cv.setFont("DV", 10)
+    cv.drawCentredString(270, 86, "Təlimçi")
+    cv.drawCentredString(W - 270, 86, "Verilmə tarixi")
+    cv.drawCentredString(W / 2, 62, f"Sertifikat kodu: {c.code}")
+    cv.showPage()
+    cv.save()
+    return buf.getvalue()
+
+
 @app.route("/certificates/<int:cid>")
 @login_required
 def certificate(cid):
     c = db.get_or_404(Certificate, cid)
     if c.user_id != g.user.id and not g.user.is_admin:
         abort(403)
-    y, mo = c.month.split("-")
-    return render_template("certificate.html", c=c, trainer=TRAINER,
-                           month_name=f"{MONTHS[int(mo) - 1]} {y}", issued=c.created.strftime("%d.%m.%Y"))
+    resp = Response(make_pdf(c), mimetype="application/pdf")
+    disp = "attachment" if request.args.get("dl") else "inline"
+    resp.headers["Content-Disposition"] = f'{disp}; filename="sertifikat-{c.code}.pdf"'
+    return resp
+
+
+@app.route("/admin/certificates", methods=["GET", "POST"])
+@admin_required
+def admin_certificates():
+    if request.method == "POST":
+        u = db.session.get(User, request.form.get("user_id", type=int) or 0)
+        if not u:
+            flash("İstifadəçi seçin.")
+            return redirect(url_for("admin_certificates"))
+        title = request.form.get("title", "").strip() or "Təşəkkür sertifikatı"
+        note = request.form.get("note", "").strip()
+        c = Certificate(user_id=u.id, month=datetime.utcnow().strftime("%Y-%m"), rank=0, avg=0,
+                        kind="manual", title=title, note=note)
+        db.session.add(c)
+        db.session.commit()
+        notify(u.id, "Yeni sertifikat", f"«{title}» sertifikatı sizə təqdim olundu.", "certificate")
+        flash(f"{u.name} istifadəçisinə sertifikat göndərildi.")
+        return redirect(url_for("admin_certificates"))
+    kind = request.args.get("kind", "all")
+    q = Certificate.query.order_by(Certificate.id.desc())
+    if kind in ("monthly", "manual"):
+        q = q.filter_by(kind=kind)
+    users_list = User.query.filter_by(is_admin=False).order_by(User.name).all()
+    return render_template("admin/certificates.html", certs=q.limit(200).all(), users=users_list, kind=kind)
+
+
+@app.route("/api/notifications")
+@login_required
+def api_notifications():
+    rows = Notification.query.filter_by(user_id=g.user.id).order_by(Notification.id.desc()).limit(30).all()
+    unread = Notification.query.filter_by(user_id=g.user.id, read=False).count()
+    return jsonify(unread=unread, items=[
+        {"id": n.id, "kind": n.kind, "title": n.title, "body": n.body, "read": n.read,
+         "time": n.created.strftime("%d.%m %H:%M")} for n in rows])
+
+
+@app.route("/api/notifications/read", methods=["POST"])
+@login_required
+def api_notifications_read():
+    Notification.query.filter_by(user_id=g.user.id, read=False).update({"read": True})
+    db.session.commit()
+    return jsonify(ok=True)
 
 
 with app.app_context():
     db.create_all()
+    migrate()
     if not User.query.filter_by(is_admin=True).first():
         db.session.add(User(
             name="Admin",
