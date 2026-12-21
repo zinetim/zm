@@ -1,9 +1,49 @@
 {% extends "base.html" %}{% block title %}Testlər{% endblock %}{% block body %}
-<div style="display:flex;justify-content:space-between;align-items:center"><h1>Testlər</h1><a class="btn" href="{{ url_for('test_new') }}">+ Yeni test</a></div>
-<div class="card"><table><tr><th>Test</th><th>Sual</th><th>Görünüş</th><th>Cəhd</th><th></th></tr>
-{% for t in tests %}<tr><td>{{ t.title }}</td><td>{{ t.questions|length }}</td>
-<td>{% if t.public %}<span class="badge">Ümumi</span>{% else %}<span class="badge">Fərdi ({{ t.assigned|length }})</span>{% endif %}</td>
-<td>{{ t.attempts|length }}</td>
-<td style="white-space:nowrap"><a class="btn gh sm" href="{{ url_for('test_edit', tid=t.id) }}">Redaktə</a>
-<form method="post" action="{{ url_for('test_delete', tid=t.id) }}" style="display:inline" onsubmit="return confirm('Silinsin?')"><button class="btn bad sm">Sil</button></form></td></tr>
-{% else %}<tr><td>Test yoxdur</td></tr>{% endfor %}</table></div>{% endblock %}
+<div class="page-head">
+  <div>
+    <h1>Testlər</h1>
+    <p class="sub">Ümumi say: {{ tests|length }}</p>
+  </div>
+  <div class="filter-row">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Test axtar..." data-table-search="#testsTable">
+    </div>
+    <a class="btn sm" href="{{ url_for('test_new') }}"><i class="fa-solid fa-plus"></i> Yeni test</a>
+  </div>
+</div>
+
+<div class="card card-tight">
+  <div class="table-wrap">
+    <table id="testsTable">
+      <thead>
+        <tr><th>Test</th><th>Sual</th><th>Görünüş</th><th>Cəhd</th><th style="text-align:right">Əməliyyat</th></tr>
+      </thead>
+      <tbody>
+        {% for t in tests %}
+        <tr>
+          <td><b>{{ t.title }}</b></td>
+          <td class="tabular">{{ t.questions|length }}</td>
+          <td>
+            {% if t.public %}
+            <span class="badge ok">Ümumi</span>
+            {% else %}
+            <span class="badge warn">Fərdi ({{ t.assigned|length }})</span>
+            {% endif %}
+          </td>
+          <td class="tabular">{{ t.attempts|length }}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <a class="btn gh sm" href="{{ url_for('test_edit', tid=t.id) }}"><i class="fa-solid fa-pen"></i> Redaktə</a>
+            <form method="post" action="{{ url_for('test_delete', tid=t.id) }}" style="display:inline" onsubmit="return confirm('Test silinsin?')">
+              <button class="btn bad sm" type="submit"><i class="fa-solid fa-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr data-empty="1"><td colspan="5" class="muted">Hələ test yoxdur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

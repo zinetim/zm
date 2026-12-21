@@ -1,16 +1,49 @@
 {% extends "base.html" %}{% block title %}Test{% endblock %}{% block body %}
+<a class="back-link" href="{{ url_for('tests_admin') }}"><i class="fa-solid fa-arrow-left"></i> Testlərə qayıt</a>
 <h1>{{ 'Testi redaktə et' if t.id else 'Yeni test' }}</h1>
-<form method="post"><div class="card">
-<label>Başlıq</label><input type="text" name="title" value="{{ t.title or '' }}" required>
-<label>Təsvir</label><textarea name="description" rows="2">{{ t.description or '' }}</textarea>
-<label><input type="checkbox" name="public" value="1" {{ 'checked' if t.public or not t.id }}> Ümumi (bütün istifadəçilərə görünsün)</label>
-<h2 style="margin-top:14px">Fərdi təyin (ümumi deyilsə, yalnız seçilənlər görəcək)</h2>
-<div class="grid">{% for u in users %}<label class="opt" style="margin:0"><input type="checkbox" name="assign" value="{{ u.id }}" {{ 'checked' if u in t.assigned }}> {{ u.name }} <small>({{ u.email }})</small></label>{% else %}<p>İstifadəçi yoxdur</p>{% endfor %}</div>
-</div>
-{% for i in range(10) %}{% set q = qs[i] if i < qs|length else none %}
-<div class="qrow"><b>Sual {{ i+1 }}</b>
-<input type="text" name="q{{ i }}" placeholder="Sual mətni (boşdursa, bu sual atılır)" value="{{ q.text if q else '' }}">
-{% for j in range(4) %}<div style="display:flex;gap:8px;align-items:center"><input type="radio" name="c{{ i }}" value="{{ j }}" title="Düzgün cavab" {{ 'checked' if q and q.correct == j }}><input type="text" name="o{{ i }}_{{ j }}" placeholder="Variant {{ j+1 }}" value="{{ q.options[j] if q and q.options|length > j else '' }}"></div>{% endfor %}
-</div>{% endfor %}
-<button class="btn">Yadda saxla</button> <a class="btn gh" href="{{ url_for('tests_admin') }}">Geri</a>
-</form>{% endblock %}
+<p class="sub">Test məlumatlarını, təyinatı və sualları quraşdırın (10 suala qədər)</p>
+
+<form method="post">
+  <div class="card">
+    <label for="t_title">Başlıq</label>
+    <input id="t_title" type="text" name="title" value="{{ t.title or '' }}" required>
+    <label for="t_desc">Təsvir</label>
+    <textarea id="t_desc" name="description" rows="2" placeholder="Test haqqında qısa izah...">{{ t.description or '' }}</textarea>
+    <label class="check-row"><input type="checkbox" name="public" value="1" {{ 'checked' if t.public or not t.id }}> Ümumi (bütün istifadəçilərə görünsün)</label>
+
+    <h2 style="margin-top:16px;font-size:15px"><i class="fa-solid fa-user-check" style="color:var(--p)"></i> Fərdi təyinat (ümumi deyilsə, yalnız seçilənlər görəcək)</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;margin-bottom:0">
+      {% for u in users %}
+      <label class="opt" style="margin:0;padding:11px 13px;font-size:13.5px">
+        <input type="checkbox" name="assign" value="{{ u.id }}" {{ 'checked' if u in t.assigned }}>
+        <span><b>{{ u.name }}</b><br><small class="muted">{{ u.email }}</small></span>
+      </label>
+      {% else %}
+      <p class="muted">İstifadəçi yoxdur.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% for i in range(10) %}
+  {% set q = qs[i] if i < qs|length else none %}
+  <div class="qrow">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span class="badge">Sual {{ i + 1 }}</span>
+      <small class="muted">Düzgün cavabın dairəsini işarələyin</small>
+    </div>
+    <input type="text" name="q{{ i }}" placeholder="Sual mətni (boş qalsa bu sual atılır)" value="{{ q.text if q else '' }}">
+    {% for j in range(4) %}
+    <div class="qrow-opt">
+      <input type="radio" name="c{{ i }}" value="{{ j }}" title="Düzgün cavab" {{ 'checked' if q and q.correct == j }}>
+      <input type="text" name="o{{ i }}_{{ j }}" placeholder="Variant {{ j + 1 }}" value="{{ q.options[j] if q and q.options|length > j else '' }}">
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+
+  <div class="row-btns" style="margin-top:8px">
+    <button class="btn" type="submit"><i class="fa-solid fa-check"></i> Yadda saxla</button>
+    <a class="btn gh" href="{{ url_for('tests_admin') }}">Geri</a>
+  </div>
+</form>
+{% endblock %}

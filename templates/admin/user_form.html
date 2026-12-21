@@ -1,10 +1,27 @@
 {% extends "base.html" %}{% block title %}İstifadəçi{% endblock %}{% block body %}
+<a class="back-link" href="{{ url_for('users') }}"><i class="fa-solid fa-arrow-left"></i> İstifadəçilərə qayıt</a>
 <h1>{{ 'Redaktə: ' ~ u.name if u else 'Yeni istifadəçi' }}</h1>
-<div class="card"><form method="post">
-<label>Ad soyad</label><input type="text" name="name" value="{{ u.name if u else '' }}" required>
-<label>Email (giriş üçün)</label><input type="email" name="email" value="{{ u.email if u else '' }}" required>
-<label>{{ 'Yeni şifrə (boş qalsa dəyişməz)' if u else 'Şifrə' }}</label><input type="password" name="password" {{ '' if u else 'required' }}>
-<label><input type="checkbox" name="active" value="1" {{ 'checked' if not u or u.active }}> Aktiv</label><br>
-<label><input type="checkbox" name="is_admin" value="1" {{ 'checked' if u and u.is_admin }}> Admin</label>
-<p><button class="btn">Yadda saxla</button> <a class="btn gh" href="{{ url_for('users') }}">Geri</a></p>
-</form></div>{% endblock %}
+<p class="sub">{{ 'İstifadəçi məlumatlarını və giriş statusunu yeniləyin' if u else 'Yeni hesab yaradın' }}</p>
+
+<div class="card" style="max-width:620px">
+  <form method="post">
+    <label for="u_name">Ad soyad</label>
+    <input id="u_name" type="text" name="name" value="{{ u.name if u else '' }}" required>
+    <label for="u_email">Email (giriş üçün)</label>
+    <input id="u_email" type="email" name="email" value="{{ u.email if u else '' }}" required>
+    <label for="u_pw">{{ 'Yeni şifrə (boş qalsa dəyişməz)' if u else 'Şifrə' }}</label>
+    <div class="pw-wrap">
+      <input id="u_pw" type="password" name="password" {{ '' if u else 'required' }}>
+      <button class="pw-toggle" type="button" data-pw-toggle aria-label="Şifrəni göstər"><i class="fa-solid fa-eye"></i></button>
+    </div>
+    <div style="margin:6px 0 18px">
+      <label class="check-row"><input type="checkbox" name="active" value="1" {{ 'checked' if not u or u.active }}> Aktiv hesab</label>
+      <label class="check-row"><input type="checkbox" name="is_admin" value="1" {{ 'checked' if u and u.is_admin }}> Admin hüququ</label>
+    </div>
+    <div class="row-btns" style="margin-top:0">
+      <button class="btn" type="submit"><i class="fa-solid fa-check"></i> Yadda saxla</button>
+      <a class="btn gh" href="{{ url_for('users') }}">Geri</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

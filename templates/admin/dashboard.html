@@ -1,21 +1,64 @@
 {% extends "base.html" %}{% block title %}Statistika{% endblock %}{% block body %}
-<h1>Statistika</h1>
-<p class="sub">Platformanın ümumi göstəriciləri və aylıq hesabat</p>
-<div class="grid">
-  <div class="card kpi"><span class="ico c1"><i class="fa-solid fa-users"></i></span><div class="num">{{ stats.users }}</div><span class="muted">İstifadəçi</span></div>
-  <div class="card kpi"><span class="ico c2"><i class="fa-solid fa-book-open"></i></span><div class="num">{{ stats.lessons }}</div><span class="muted">Dərs</span></div>
-  <div class="card kpi"><span class="ico c3"><i class="fa-solid fa-clipboard-check"></i></span><div class="num">{{ stats.tests }}</div><span class="muted">Test</span></div>
-  <div class="card kpi"><span class="ico c4"><i class="fa-solid fa-square-poll-vertical"></i></span><div class="num">{{ stats.attempts }}</div><span class="muted">Həll edilən cəhd</span></div>
-</div>
-<div class="card">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-    <h2><i class="fa-solid fa-chart-column" style="color:var(--p)"></i> Aylıq cəhdlər</h2>
-    <a class="btn gh sm" href="{{ url_for('report_csv') }}"><i class="fa-solid fa-download"></i> CSV yüklə</a>
+<div class="page-head">
+  <div>
+    <h1>Statistika</h1>
+    <p class="sub">Platformanın ümumi göstəriciləri və aylıq hesabat</p>
   </div>
-  <div class="bars">{% for r in rows %}<div class="bar" style="height:{{ (r.n*100//mx) or 3 }}%"><b>{{ r.n }}</b><small>{{ r.m }}</small></div>{% else %}<p class="muted">Məlumat yoxdur</p>{% endfor %}</div>
-  <table style="margin-top:34px">
-    <thead><tr><th>Ay</th><th>Cəhd</th><th>Aktiv istifadəçi</th><th>Orta bal</th></tr></thead>
-    <tbody>{% for r in rows|reverse %}<tr><td>{{ r.m }}</td><td>{{ r.n }}</td><td>{{ r.u }}</td><td><span class="badge {{ 'ok' if r.avg >= 60 else 'warn' }}">{{ r.avg }}%</span></td></tr>{% endfor %}</tbody>
-  </table>
+  <a class="btn gh sm" href="{{ url_for('report_csv') }}"><i class="fa-solid fa-download"></i> CSV hesabat</a>
+</div>
+
+<div class="grid-kpi">
+  <div class="card kpi">
+    <div class="kpi-head"><span class="muted" style="font-size:13px;font-weight:600">İstifadəçi</span><span class="ico sm c1"><i class="fa-solid fa-users"></i></span></div>
+    <div class="num">{{ stats.users }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-head"><span class="muted" style="font-size:13px;font-weight:600">Dərs</span><span class="ico sm c2"><i class="fa-solid fa-book-open"></i></span></div>
+    <div class="num">{{ stats.lessons }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-head"><span class="muted" style="font-size:13px;font-weight:600">Test</span><span class="ico sm c3"><i class="fa-solid fa-clipboard-check"></i></span></div>
+    <div class="num">{{ stats.tests }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-head"><span class="muted" style="font-size:13px;font-weight:600">Həll edilən cəhd</span><span class="ico sm c4"><i class="fa-solid fa-square-poll-vertical"></i></span></div>
+    <div class="num">{{ stats.attempts }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px">
+    <h2 style="margin:0"><i class="fa-solid fa-chart-column" style="color:var(--p)"></i> Aylıq cəhdlər</h2>
+    <span class="badge info">Son {{ rows|length }} ay</span>
+  </div>
+  <div class="bars">
+    {% for r in rows %}
+    <div class="bar" style="height:{{ (r.n * 100 // mx) or 4 }}%" title="{{ r.m }}: {{ r.n }} cəhd, orta {{ r.avg }}%">
+      <b>{{ r.n }}</b>
+      <small>{{ r.m }}</small>
+    </div>
+    {% else %}
+    <p class="muted" style="margin:auto">Hələ məlumat yoxdur.</p>
+    {% endfor %}
+  </div>
+  <div class="table-wrap" style="margin-top:34px">
+    <table>
+      <thead>
+        <tr><th>Ay</th><th>Cəhd</th><th>Aktiv istifadəçi</th><th>Orta bal</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows|reverse %}
+        <tr>
+          <td class="tabular"><b>{{ r.m }}</b></td>
+          <td class="tabular">{{ r.n }}</td>
+          <td class="tabular">{{ r.u }}</td>
+          <td class="tabular"><span class="badge {{ 'ok' if r.avg >= 60 else 'warn' }}">{{ r.avg }}%</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted">Məlumat yoxdur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

@@ -1,8 +1,45 @@
 {% extends "base.html" %}{% block title %}İstifadəçilər{% endblock %}{% block body %}
-<div style="display:flex;justify-content:space-between;align-items:center"><h1>İstifadəçilər</h1><a class="btn" href="{{ url_for('user_new') }}">+ Yeni istifadəçi</a></div>
-<div class="card"><table><tr><th>Ad</th><th>Email</th><th>Rol</th><th>Status</th><th></th></tr>
-{% for u in users %}<tr><td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ 'Admin' if u.is_admin else 'İstifadəçi' }}</td>
-<td>{% if u.active %}<span class="badge">Aktiv</span>{% else %}<span class="badge" style="background:#fee2e2;color:var(--bad)">Deaktiv</span>{% endif %}</td>
-<td style="white-space:nowrap"><a class="btn gh sm" href="{{ url_for('user_edit', uid=u.id) }}">Redaktə</a>
-{% if u.id != me.id %}<form method="post" action="{{ url_for('user_delete', uid=u.id) }}" style="display:inline" onsubmit="return confirm('Silinsin?')"><button class="btn bad sm">Sil</button></form>{% endif %}</td></tr>{% endfor %}
-</table></div>{% endblock %}
+<div class="page-head">
+  <div>
+    <h1>İstifadəçilər</h1>
+    <p class="sub">Ümumi say: {{ users|length }}</p>
+  </div>
+  <div class="filter-row">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Ad və ya email axtar..." data-table-search="#usersTable">
+    </div>
+    <a class="btn sm" href="{{ url_for('user_new') }}"><i class="fa-solid fa-plus"></i> Yeni istifadəçi</a>
+  </div>
+</div>
+
+<div class="card card-tight">
+  <div class="table-wrap">
+    <table id="usersTable">
+      <thead>
+        <tr><th>İstifadəçi</th><th>Email</th><th>Rol</th><th>Status</th><th style="text-align:right">Əməliyyat</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><div class="user-cell"><span class="avatar sm">{{ u.name[:1] }}</span><b>{{ u.name }}</b></div></td>
+          <td class="muted">{{ u.email }}</td>
+          <td><span class="badge {{ 'info' if u.is_admin else '' }}">{{ 'Admin' if u.is_admin else 'İstifadəçi' }}</span></td>
+          <td>{% if u.active %}<span class="badge ok">Aktiv</span>{% else %}<span class="badge no">Deaktiv</span>{% endif %}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <a class="btn gh sm" href="{{ url_for('user_edit', uid=u.id) }}"><i class="fa-solid fa-pen"></i> Redaktə</a>
+            {% if u.id != me.id %}
+            <form method="post" action="{{ url_for('user_delete', uid=u.id) }}" style="display:inline" onsubmit="return confirm('İstifadəçi silinsin?')">
+              <button class="btn bad sm" type="submit"><i class="fa-solid fa-trash"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr data-empty="1"><td colspan="5" class="muted">İstifadəçi yoxdur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

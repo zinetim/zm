@@ -1,9 +1,20 @@
 {% extends "base.html" %}{% block title %}Dərs{% endblock %}{% block body %}
+<a class="back-link" href="{{ url_for('lessons_admin') }}"><i class="fa-solid fa-arrow-left"></i> Dərslərə qayıt</a>
 <h1>{{ 'Dərsi redaktə et' if l.id else 'Yeni dərs' }}</h1>
-<div class="card"><form method="post">
-<label>Başlıq</label><input type="text" name="title" value="{{ l.title or '' }}" required>
-<label>YouTube linki (boş qalsa video olmayacaq). Link istifadəçilərə göstərilmir, yalnız pleyer görünür.</label>
-<input type="text" name="video" value="{{ 'https://youtu.be/' ~ l.youtube_id if l.youtube_id else '' }}" placeholder="https://www.youtube.com/watch?v=...">
-<label>Məzmun</label><textarea name="content" rows="12">{{ l.content or '' }}</textarea>
-<p><button class="btn">Yadda saxla</button> <a class="btn gh" href="{{ url_for('lessons_admin') }}">Geri</a></p>
-</form></div>{% endblock %}
+<p class="sub">Başlıq, isteğe bağlı YouTube video linki və dərs mətnini daxil edin</p>
+
+<div class="card" style="max-width:780px">
+  <form method="post">
+    <label for="l_title">Başlıq</label>
+    <input id="l_title" type="text" name="title" value="{{ l.title or '' }}" required>
+    <label for="l_video">YouTube linki (boş qalsa yalnız mətn dərsi olacaq)</label>
+    <input id="l_video" type="text" name="video" value="{{ 'https://youtu.be/' ~ l.youtube_id if l.youtube_id else '' }}" placeholder="https://www.youtube.com/watch?v=...">
+    <label for="l_content">Məzmun</label>
+    <textarea id="l_content" name="content" rows="12" placeholder="Dərsin izahını bura yazın...">{{ l.content or '' }}</textarea>
+    <div class="row-btns" style="margin-top:0">
+      <button class="btn" type="submit"><i class="fa-solid fa-check"></i> Yadda saxla</button>
+      <a class="btn gh" href="{{ url_for('lessons_admin') }}">Geri</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

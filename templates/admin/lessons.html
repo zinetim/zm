@@ -1,8 +1,48 @@
 {% extends "base.html" %}{% block title %}Dərslər{% endblock %}{% block body %}
-<div style="display:flex;justify-content:space-between;align-items:center"><h1>Dərslər</h1><a class="btn" href="{{ url_for('lesson_new') }}">+ Yeni dərs</a></div>
-<div class="card"><table><tr><th>Başlıq</th><th>Video</th><th></th></tr>
-{% for l in lessons %}<tr><td>{{ l.title }}</td><td>{% if l.youtube_id %}<i class="fa-solid fa-circle-play" style="color:var(--p)"></i>{% else %}—{% endif %}</td>
-<td style="white-space:nowrap"><a class="btn gh sm" href="{{ url_for('lesson_edit', lid=l.id) }}">Redaktə</a>
-<form method="post" action="{{ url_for('lesson_delete', lid=l.id) }}" style="display:inline" onsubmit="return confirm('Silinsin?')"><button class="btn bad sm">Sil</button></form></td></tr>
-{% else %}<tr><td>Dərs yoxdur</td></tr>{% endfor %}
-</table></div>{% endblock %}
+<div class="page-head">
+  <div>
+    <h1>Dərslər</h1>
+    <p class="sub">Ümumi say: {{ lessons|length }}</p>
+  </div>
+  <div class="filter-row">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Dərs axtar..." data-table-search="#lessonsTable">
+    </div>
+    <a class="btn sm" href="{{ url_for('lesson_new') }}"><i class="fa-solid fa-plus"></i> Yeni dərs</a>
+  </div>
+</div>
+
+<div class="card card-tight">
+  <div class="table-wrap">
+    <table id="lessonsTable">
+      <thead>
+        <tr><th>Başlıq</th><th>Növ</th><th style="text-align:right">Əməliyyat</th></tr>
+      </thead>
+      <tbody>
+        {% for l in lessons %}
+        <tr>
+          <td><b>{{ l.title }}</b></td>
+          <td>
+            {% if l.youtube_id %}
+            <span class="badge info"><i class="fa-solid fa-circle-play"></i> Video dərs</span>
+            {% else %}
+            <span class="badge"><i class="fa-solid fa-book-open"></i> Mətn dərsi</span>
+            {% endif %}
+          </td>
+          <td style="text-align:right;white-space:nowrap">
+            <a class="btn gh sm" href="{{ url_for('lesson', lid=l.id) }}" title="Bax"><i class="fa-solid fa-eye"></i></a>
+            <a class="btn gh sm" href="{{ url_for('lesson_edit', lid=l.id) }}"><i class="fa-solid fa-pen"></i> Redaktə</a>
+            <form method="post" action="{{ url_for('lesson_delete', lid=l.id) }}" style="display:inline" onsubmit="return confirm('Dərs silinsin?')">
+              <button class="btn bad sm" type="submit"><i class="fa-solid fa-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr data-empty="1"><td colspan="3" class="muted">Hələ dərs yoxdur.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

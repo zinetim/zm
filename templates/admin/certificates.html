@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% block title %}Sertifikatlar{% endblock %}{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Sertifikatlar</h1>
+    <p class="sub">İstifadəçilərə fərdi sertifikat təqdim edin və verilən sertifikatlara baxın</p>
+  </div>
+</div>
+
+<div class="split">
+  <section class="card">
+    <h2><i class="fa-solid fa-paper-plane" style="color:var(--p)"></i> Yeni sertifikat göndər</h2>
+    <form method="post">
+      <label for="c_user">İstifadəçi</label>
+      <select id="c_user" name="user_id" required>
+        <option value="">İstifadəçi seçin…</option>
+        {% for u in users %}
+        <option value="{{ u.id }}">{{ u.name }} ({{ u.email }})</option>
+        {% endfor %}
+      </select>
+      <label for="c_title">Sertifikat başlığı</label>
+      <input id="c_title" type="text" name="title" placeholder="Təşəkkür sertifikatı">
+      <label for="c_note">Qeyd (PDF-də görünəcək)</label>
+      <textarea id="c_note" name="note" rows="4" placeholder="Təlim platformasındakı fəal iştirakınıza görə..."></textarea>
+      <button class="btn full" type="submit"><i class="fa-solid fa-award"></i> Sertifikat göndər</button>
+    </form>
+  </section>
+
+  <section class="card card-tight">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:4px 4px 10px">
+      <h2 style="margin:0"><i class="fa-solid fa-award" style="color:var(--warn)"></i> Verilən sertifikatlar</h2>
+      <div class="tabs" style="margin:0">
+        <a class="{{ 'on' if kind == 'all' }}" href="{{ url_for('admin_certificates', kind='all') }}">Hamısı</a>
+        <a class="{{ 'on' if kind == 'monthly' }}" href="{{ url_for('admin_certificates', kind='monthly') }}">Aylıq</a>
+        <a class="{{ 'on' if kind == 'manual' }}" href="{{ url_for('admin_certificates', kind='manual') }}">Fərdi</a>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>İstifadəçi</th><th>Başlıq</th><th>Növ</th><th>Tarix</th><th style="text-align:right">PDF</th></tr>
+        </thead>
+        <tbody>
+          {% for c in certs %}
+          <tr>
+            <td><b>{{ c.user.name }}</b></td>
+            <td>{{ c.title or c.month }}</td>
+            <td><span class="badge {{ 'warn' if c.kind == 'monthly' else 'ok' }}">{{ 'Aylıq' if c.kind == 'monthly' else 'Fərdi' }}</span></td>
+            <td class="muted tabular">{{ c.created.strftime('%d.%m.%Y') }}</td>
+            <td style="text-align:right;white-space:nowrap">
+              <a class="btn gh sm" href="{{ url_for('certificate', cid=c.id) }}" target="_blank" rel="noopener" title="Bax"><i class="fa-solid fa-eye"></i></a>
+              <a class="btn gh sm" href="{{ url_for('certificate', cid=c.id, dl=1) }}" title="Yüklə"><i class="fa-solid fa-download"></i></a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="muted">Bu kateqoriyada sertifikat yoxdur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
