@@ -270,7 +270,7 @@ def user_form(uid=None):
             db.session.add(u)
         u.name = f.get("name", "").strip() or email
         u.email = email
-        u.active = bool(f.get("active"))
+        u.active = bool(f.get("active")) or (u is not None and u.id == g.user.id)
         u.is_admin = bool(f.get("is_admin")) or (u.id == g.user.id)
         if f.get("password"):
             u.pw = generate_password_hash(f["password"])
