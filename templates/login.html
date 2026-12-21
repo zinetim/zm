@@ -1,21 +1,36 @@
 {% extends "base.html" %}{% block title %}Giriş{% endblock %}{% block body %}
 <div class="auth">
-  <div class="left">
-    <span class="ico" style="background:rgba(255,255,255,.18);width:58px;height:58px;font-size:24px;margin-bottom:26px"><i class="fa-solid fa-graduation-cap"></i></span>
-    <h1>Təlim platforması</h1>
-    <p style="opacity:.92;font-size:17px;max-width:440px;line-height:1.6">Dərslər, videolar və testlər bir yerdə. Nəticələrinizi izləyin və reytinqdə irəliləyin.</p>
-  </div>
-  <div class="right">
-    <form method="post">
-      <h1 style="font-size:28px">Xoş gəlmisiniz</h1>
-      <p class="sub">Hesabınıza daxil olun</p>
-      <label>Email</label>
-      <input type="email" name="email" required autofocus>
-      <label>Şifrə</label>
-      <input type="password" name="password" required>
-      <button class="btn full"><i class="fa-solid fa-arrow-right-to-bracket"></i> Daxil ol</button>
-      <p class="muted" style="font-size:13px;margin-top:18px"><i class="fa-solid fa-circle-info"></i> Hesablar yalnız admin tərəfindən yaradılır.</p>
-    </form>
+  <div class="auth-glass">
+    <div class="left">
+      <div>
+        <span class="ico" style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.32);width:56px;height:56px;font-size:24px;margin-bottom:24px;box-shadow:none">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </span>
+        <h1>Kurikulum təlim platforması</h1>
+        <p>Video dərslər, testlər, şəffaf reytinq və avtomatik sertifikatlar — hamısı bir sadə və rahat məkanda.</p>
+      </div>
+      <ul class="auth-features">
+        <li><i class="fa-solid fa-circle-play"></i> Mətn və video dərslər bir arada</li>
+        <li><i class="fa-solid fa-clipboard-check"></i> Avtomatik yoxlanılan interaktiv testlər</li>
+        <li><i class="fa-solid fa-award"></i> Aylıq TOP 3 qaliblər və PDF sertifikat</li>
+      </ul>
+    </div>
+    <div class="right">
+      <form method="post">
+        <p class="eyebrow">Təlim hesabı</p>
+        <h1 style="font-size:28px;margin-bottom:6px">Xoş gəlmisiniz</h1>
+        <p class="sub">Davam etmək üçün hesabınıza daxil olun</p>
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" placeholder="ad@numune.az" required autofocus>
+        <label for="password">Şifrə</label>
+        <div class="pw-wrap">
+          <input id="password" type="password" name="password" placeholder="••••••••" required>
+          <button class="pw-toggle" type="button" data-pw-toggle aria-label="Şifrəni göstər"><i class="fa-solid fa-eye"></i></button>
+        </div>
+        <button class="btn full" type="submit" style="margin-top:6px"><i class="fa-solid fa-arrow-right-to-bracket"></i> Daxil ol</button>
+        <p class="auth-note"><i class="fa-solid fa-circle-info" style="color:var(--p)"></i> Hesablar yalnız admin tərəfindən yaradılır.</p>
+      </form>
+    </div>
   </div>
 </div>
 {% endblock %}

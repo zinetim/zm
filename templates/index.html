@@ -1,71 +1,188 @@
 {% extends "base.html" %}{% block title %}Ana səhifə{% endblock %}{% block body %}
+{% set next_test = namespace(item=none) %}
+{% for t in tests %}
+  {% if t.id not in done and next_test.item is none %}
+    {% set next_test.item = t %}
+  {% endif %}
+{% endfor %}
+
 <section class="hero">
-  <p class="eyebrow" style="color:#ccfbf1">Xoş gəlmisiniz</p>
-  <h1>Salam, {{ me.name }}</h1>
-  <p>Bir dərs, bir test — hər gün biliyinizi bir addım irəli aparın.</p>
-  <div class="stats">
-    <div><b>{{ lessons|length }}</b>dərs</div>
-    <div><b>{{ done|length }}</b>tamamlanmış test</div>
-    <div><b>{{ cert_rows|length }}</b>sertifikat</div>
+  <div>
+    <p class="eyebrow">Xoş gəlmisiniz</p>
+    <h1>Salam, {{ me.name }}</h1>
+    <p>Dərsləri izləyin, testləri tamamlayın və aylıq reytinqdə ilk üçlüyə daxil olaraq sertifikat qazanın.</p>
+    <div class="hero-actions">
+      {% if next_test.item %}
+      <a class="btn" href="{{ url_for('take_test', tid=next_test.item.id) }}"><i class="fa-solid fa-play"></i> Növbəti test: {{ next_test.item.title }}</a>
+      {% elif lessons %}
+      <a class="btn" href="{{ url_for('lesson', lid=lessons[0].id) }}"><i class="fa-solid fa-book-open"></i> Dərslərə keç</a>
+      {% endif %}
+      <a class="btn gh" href="#reytinq"><i class="fa-solid fa-trophy"></i> Reytinq</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-tile"><b>{{ lessons|length }}</b><span>Dərs</span></div>
+    <div class="stat-tile"><b>{{ done|length }}</b><span>Tamamlanan test</span></div>
+    <div class="stat-tile"><b>{{ cert_rows|length }}</b><span>Sertifikat</span></div>
   </div>
 </section>
 
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+<div class="section-bar">
+  <h2><i class="fa-solid fa-book-open" style="color:var(--p)"></i> Dərslər</h2>
+  <div class="filter-row" data-filter-group="#lessonsGrid">
+    <div class="pills">
+      <button class="pill on" type="button" data-filter-value="all">Hamısı</button>
+      <button class="pill" type="button" data-filter-value="video">Video</button>
+      <button class="pill" type="button" data-filter-value="text">Mətn</button>
+    </div>
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Dərs axtar..." data-filter-search>
+    </div>
+  </div>
+</div>
+
+<div class="grid" id="lessonsGrid">
+  {% for l in lessons %}
+  <a class="card item-card" href="{{ url_for('lesson', lid=l.id) }}" data-filter-item data-filter-type="{{ 'video' if l.youtube_id else 'text' }}" data-filter-text="{{ l.title }}">
+    <div class="item-top">
+      <span class="ico c1"><i class="fa-solid {{ 'fa-circle-play' if l.youtube_id else 'fa-book-open' }}"></i></span>
+      <span class="badge {{ 'info' if l.youtube_id else '' }}">{{ 'Video dərs' if l.youtube_id else 'Mətn dərsi' }}</span>
+    </div>
+    <h3>{{ l.title }}</h3>
+    <div class="item-foot">
+      <span>Dərsə bax</span>
+      <span class="item-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+    </div>
+  </a>
+  {% else %}
+  <div class="card empty-state" style="grid-column:1/-1"><i class="fa-solid fa-book-open"></i>Hələ dərs əlavə olunmayıb.</div>
+  {% endfor %}
+  <div class="card empty-state" data-filter-empty hidden style="grid-column:1/-1"><i class="fa-solid fa-magnifying-glass"></i>Axtarışa uyğun dərs tapılmadı.</div>
+</div>
+
+<div class="section-bar">
+  <h2><i class="fa-solid fa-clipboard-check" style="color:var(--p)"></i> Testlər</h2>
+  <div class="filter-row" data-filter-group="#testsGrid">
+    <div class="pills">
+      <button class="pill on" type="button" data-filter-value="all">Hamısı</button>
+      <button class="pill" type="button" data-filter-value="open">Gözləyir</button>
+      <button class="pill" type="button" data-filter-value="done">Tamamlanıb</button>
+    </div>
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Test axtar..." data-filter-search>
+    </div>
+  </div>
+</div>
+
+<div class="grid" id="testsGrid">
+  {% for t in tests %}
+  <div class="card item-card" data-filter-item data-filter-type="{{ 'done' if t.id in done else 'open' }}" data-filter-text="{{ t.title }}">
+    <div class="item-top">
+      <span class="ico {{ 'c4' if t.id in done else 'c2' }}"><i class="fa-solid {{ 'fa-check' if t.id in done else 'fa-pen-to-square' }}"></i></span>
+      {% if t.id in done %}
+      <span class="badge ok">Tamamlandı</span>
+      {% else %}
+      <span class="badge warn">{{ t.questions|length }} sual</span>
+      {% endif %}
+    </div>
+    <h3>{{ t.title }}</h3>
+    <p class="muted" style="margin:0;font-size:13px">{{ t.questions|length }} sual · yalnız 1 dəfə cəhd</p>
+    <div class="item-foot">
+      {% if t.id in done %}
+      <a class="btn gh sm full" href="{{ url_for('result', aid=done[t.id]) }}"><i class="fa-solid fa-chart-simple"></i> Nəticəyə bax</a>
+      {% else %}
+      <a class="btn sm full" href="{{ url_for('take_test', tid=t.id) }}"><i class="fa-solid fa-play"></i> Başla</a>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty-state" style="grid-column:1/-1"><i class="fa-solid fa-clipboard-check"></i>Sizə açıq test yoxdur.</div>
+  {% endfor %}
+  <div class="card empty-state" data-filter-empty hidden style="grid-column:1/-1"><i class="fa-solid fa-magnifying-glass"></i>Axtarışa uyğun test tapılmadı.</div>
+</div>
+
+<div class="grid-2" style="margin-top:26px">
   <section class="card">
-    <h2><i class="fa-solid fa-medal" style="color:#f59e0b"></i> {{ last_month_name }} — aylıq qaliblər</h2>
-    <table><tbody>
-      {% for w in winners %}<tr><td><span class="badge {{ 'warn' if loop.index == 1 }}">#{{ loop.index }}</span></td><td><b>{{ w.name }}</b></td><td>{{ w.avg }}%</td></tr>
-      {% else %}<tr><td class="muted">Bu ay üçün nəticə yoxdur</td></tr>{% endfor %}
-    </tbody></table>
+    <h2><i class="fa-solid fa-medal" style="color:var(--warn)"></i> {{ last_month_name }} — aylıq qaliblər</h2>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          {% for w in winners %}
+          <tr>
+            <td style="width:58px"><span class="badge rank-{{ loop.index }}">#{{ loop.index }}</span></td>
+            <td><div class="user-cell"><span class="avatar sm">{{ w.name[:1] }}</span><b>{{ w.name }}</b></div></td>
+            <td class="tabular" style="text-align:right"><b>{{ w.avg }}%</b></td>
+          </tr>
+          {% else %}
+          <tr><td class="muted" colspan="3">Keçən ay üçün nəticə yoxdur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
+
   <section class="card">
     <h2><i class="fa-solid fa-certificate" style="color:var(--p)"></i> Sertifikatlarım</h2>
-    {% for c in cert_rows %}<a class="row-link" href="{{ url_for('certificate', cid=c.id) }}"><span class="badge ok">{{ 'Aylıq' if c.rank else 'Təqdim' }}</span>{{ c.label }}<i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-    {% else %}<p class="muted">Hələ sertifikat yoxdur. Ayın ilk üçlüyünə daxil olun!</p>{% endfor %}
-  </section>
-</div>
-
-<h2 style="margin-top:8px"><i class="fa-solid fa-book-open" style="color:var(--p)"></i> Dərslər</h2>
-<div class="grid">
-  {% for l in lessons %}
-  <a class="card" href="{{ url_for('lesson', lid=l.id) }}">
-    <span class="ico c1"><i class="fa-solid {{ 'fa-circle-play' if l.youtube_id else 'fa-book-open' }}"></i></span>
-    <h2 style="margin:16px 0 8px">{{ l.title }}</h2>
-    <span class="muted">{{ 'Video dərs' if l.youtube_id else 'Mətn dərsi' }}</span>
-  </a>
-  {% else %}<div class="card"><p class="muted">Hələ dərs yoxdur.</p></div>{% endfor %}
-</div>
-
-<h2 style="margin-top:8px"><i class="fa-solid fa-clipboard-check" style="color:var(--p)"></i> Testlər</h2>
-<div class="grid">
-  {% for t in tests %}
-  <div class="card">
-    <span class="ico c2"><i class="fa-solid fa-pen-to-square"></i></span>
-    <h2 style="margin:16px 0 6px">{{ t.title }}</h2>
-    <p class="muted" style="margin:0 0 16px">{{ t.questions|length }} sual · yalnız 1 dəfə</p>
-    {% if t.id in done %}
-      <a class="btn gh sm" href="{{ url_for('result', aid=done[t.id]) }}"><i class="fa-solid fa-circle-check"></i> Tamamlandı · Nəticə</a>
+    {% for c in cert_rows %}
+    <a class="row-link" href="{{ url_for('certificate', cid=c.id) }}" target="_blank" rel="noopener">
+      <span class="badge {{ 'warn' if c.rank else 'ok' }}">{{ 'Aylıq' if c.rank else 'Təqdim' }}</span>
+      <span>{{ c.label }}</span>
+      <i class="fa-solid fa-file-pdf"></i>
+    </a>
     {% else %}
-      <a class="btn sm" href="{{ url_for('take_test', tid=t.id) }}"><i class="fa-solid fa-play"></i> Başla</a>
-    {% endif %}
-  </div>
-  {% else %}<div class="card"><p class="muted">Sizə açıq test yoxdur.</p></div>{% endfor %}
+    <div class="empty-state" style="padding:18px 8px">
+      <i class="fa-solid fa-award"></i>Hələ sertifikat yoxdur. Ayın ilk üçlüyünə daxil olun!
+    </div>
+    {% endfor %}
+  </section>
 </div>
 
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+<div class="grid-2" id="reytinq">
   <section class="card">
-    <h2><i class="fa-solid fa-trophy" style="color:#f59e0b"></i> Reytinq (TOP 10)</h2>
-    <table><tbody>
-      {% for r in board %}<tr><td><span class="badge {{ 'warn' if loop.index <= 3 }}">#{{ loop.index }}</span></td><td><b>{{ r.name }}</b></td><td>{{ r.avg }}%</td><td class="muted">{{ r.n }} cəhd</td></tr>
-      {% else %}<tr><td colspan="4" class="muted">Hələ nəticə yoxdur</td></tr>{% endfor %}
-    </tbody></table>
+    <h2><i class="fa-solid fa-trophy" style="color:var(--warn)"></i> Reytinq (TOP 10)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:54px">Yer</th><th>İstifadəçi</th><th>Orta</th><th style="text-align:right">Cəhd</th></tr>
+        </thead>
+        <tbody>
+          {% for r in board %}
+          <tr>
+            <td><span class="badge {{ 'rank-' ~ loop.index if loop.index <= 3 else '' }}">#{{ loop.index }}</span></td>
+            <td><b>{{ r.name }}</b></td>
+            <td class="tabular" style="white-space:nowrap"><span class="mini-bar"><span style="width:{{ r.avg }}%"></span></span><b>{{ r.avg }}%</b></td>
+            <td class="muted tabular" style="text-align:right">{{ r.n }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="muted">Hələ nəticə yoxdur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
+
   <section class="card">
-    <h2><i class="fa-solid fa-chart-simple" style="color:var(--p)"></i> Mənim nəticələrim</h2>
-    <table><tbody>
-      {% for a in my %}<tr><td>{{ a.test.title }}</td><td><b>{{ a.score }}/{{ a.total }}</b></td><td class="muted">{{ a.created.strftime('%d.%m.%Y') }}</td></tr>
-      {% else %}<tr><td colspan="3" class="muted">Hələ test həll etməmisiniz</td></tr>{% endfor %}
-    </tbody></table>
+    <h2><i class="fa-solid fa-clock-rotate-left" style="color:var(--p)"></i> Mənim nəticələrim</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Test</th><th>Bal</th><th style="text-align:right">Tarix</th></tr>
+        </thead>
+        <tbody>
+          {% for a in my %}
+          <tr>
+            <td><a href="{{ url_for('result', aid=a.id) }}" style="text-decoration:none;font-weight:600">{{ a.test.title }}</a></td>
+            <td class="tabular"><span class="badge {{ 'ok' if a.total and (a.score / a.total) >= 0.8 else 'warn' if a.total and (a.score / a.total) >= 0.6 else '' }}">{{ a.score }}/{{ a.total }}</span></td>
+            <td class="muted tabular" style="text-align:right">{{ a.created.strftime('%d.%m.%Y') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="muted">Hələ test həll etməmisiniz.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
 </div>
 {% endblock %}

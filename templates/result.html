@@ -1,11 +1,35 @@
 {% extends "base.html" %}{% block title %}Nəticə{% endblock %}{% block body %}
+{% set circ = 427.25 %}
+{% set offset = circ - (circ * pct / 100) %}
 <section class="card result">
-  <span class="ico c4 big" style="margin:0 auto 18px"><i class="fa-solid {{ 'fa-trophy' if pct >= 80 else 'fa-medal' if pct >= 60 else 'fa-seedling' }}"></i></span>
-  <p class="eyebrow">{{ a.test.title }}</p>
-  <div class="score">{{ a.score }}<span> / {{ a.total }}</span></div>
-  <p class="lead" style="margin-top:20px">{{ msg }}</p>
-  <div class="progress big"><span style="width:{{ pct }}%"></span></div>
-  <p class="muted">Nəticə: <b>{{ pct }}%</b></p>
-  <div class="row-btns" style="justify-content:center"><a class="btn" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-house"></i> Ana səhifə</a></div>
+  <span class="badge {{ 'ok' if pct >= 80 else 'warn' if pct >= 60 else '' }}">
+    <i class="fa-solid {{ 'fa-trophy' if pct >= 80 else 'fa-medal' if pct >= 60 else 'fa-seedling' }}"></i>
+    {{ a.test.title }}
+  </span>
+
+  <div class="ring-wrap">
+    <svg viewBox="0 0 160 160" aria-label="Nəticə: {{ pct }}%">
+      <defs>
+        <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#0d9488"/>
+          <stop offset="100%" stop-color="#0284c7"/>
+        </linearGradient>
+      </defs>
+      <circle class="ring-bg" cx="80" cy="80" r="68"/>
+      <circle class="ring-fg" cx="80" cy="80" r="68" stroke-dasharray="{{ circ }}" stroke-dashoffset="{{ offset }}"/>
+    </svg>
+    <div class="ring-label">
+      <b>{{ pct }}%</b>
+      <span>{{ a.score }} / {{ a.total }}</span>
+    </div>
+  </div>
+
+  <h1 style="font-size:26px;margin-bottom:10px">
+    {{ 'Mükəmməl nəticə!' if pct == 100 else 'Əla nəticə!' if pct >= 80 else 'Yaxşı irəliləyiş!' if pct >= 60 else 'Davam edin!' }}
+  </h1>
+  <p class="lead" style="margin:0 auto 26px;max-width:460px">{{ msg }}</p>
+  <div class="row-btns" style="justify-content:center;margin-top:0">
+    <a class="btn" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-house"></i> Ana səhifəyə qayıt</a>
+  </div>
 </section>
 {% endblock %}

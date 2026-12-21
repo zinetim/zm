@@ -1,7 +1,26 @@
 {% extends "base.html" %}{% block title %}{{ l.title }}{% endblock %}{% block body %}
-<a class="muted" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-arrow-left"></i> Ana səhifə</a>
-<h1 style="margin:12px 0 22px">{{ l.title }}</h1>
-{% if l.youtube_id %}<div class="video" id="player" data-src="{{ url_for('video', lid=l.id) }}" style="margin-bottom:22px"></div>{% endif %}
-<div class="card"><div class="pre">{{ l.content }}</div></div>
-<script src="{{ url_for('static', filename='js/video.js') }}" defer></script>
+<div class="lesson-wrap">
+  <a class="back-link" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-arrow-left"></i> Ana səhifəyə qayıt</a>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <span class="badge {{ 'info' if l.youtube_id else '' }}">
+      <i class="fa-solid {{ 'fa-circle-play' if l.youtube_id else 'fa-book-open' }}"></i>
+      {{ 'Video dərs' if l.youtube_id else 'Mətn dərsi' }}
+    </span>
+  </div>
+  <h1 style="margin:0 0 20px">{{ l.title }}</h1>
+
+  {% if l.youtube_id %}
+  <div class="video-shell">
+    <div class="video" id="player" data-src="{{ url_for('video', lid=l.id) }}"></div>
+  </div>
+  {% endif %}
+
+  {% if l.content %}
+  <article class="card">
+    <h2 style="font-size:15px;color:var(--m);text-transform:uppercase;letter-spacing:.08em"><i class="fa-solid fa-align-left" style="color:var(--p)"></i> Dərs materialı</h2>
+    <div class="pre">{{ l.content }}</div>
+  </article>
+  {% endif %}
+</div>
+{% if l.youtube_id %}<script src="{{ url_for('static', filename='js/video.js') }}" defer></script>{% endif %}
 {% endblock %}
