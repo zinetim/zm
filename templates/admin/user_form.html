@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}İstifadəçi{% endblock %}{% block body %}
+<h1>{{ 'Redaktə: ' ~ u.name if u else 'Yeni istifadəçi' }}</h1>
+<div class="card"><form method="post">
+<label>Ad soyad</label><input type="text" name="name" value="{{ u.name if u else '' }}" required>
+<label>Email (giriş üçün)</label><input type="email" name="email" value="{{ u.email if u else '' }}" required>
+<label>{{ 'Yeni şifrə (boş qalsa dəyişməz)' if u else 'Şifrə' }}</label><input type="password" name="password" {{ '' if u else 'required' }}>
+<label><input type="checkbox" name="active" value="1" {{ 'checked' if not u or u.active }}> Aktiv</label><br>
+<label><input type="checkbox" name="is_admin" value="1" {{ 'checked' if u and u.is_admin }}> Admin</label>
+<p><button class="btn">Yadda saxla</button> <a class="btn gh" href="{{ url_for('users') }}">Geri</a></p>
+</form></div>{% endblock %}

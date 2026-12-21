@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}İstifadəçilər{% endblock %}{% block body %}
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>İstifadəçilər</h1><a class="btn" href="{{ url_for('user_new') }}">+ Yeni istifadəçi</a></div>
+<div class="card"><table><tr><th>Ad</th><th>Email</th><th>Rol</th><th>Status</th><th></th></tr>
+{% for u in users %}<tr><td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ 'Admin' if u.is_admin else 'İstifadəçi' }}</td>
+<td>{% if u.active %}<span class="badge">Aktiv</span>{% else %}<span class="badge" style="background:#fee2e2;color:var(--bad)">Deaktiv</span>{% endif %}</td>
+<td style="white-space:nowrap"><a class="btn gh sm" href="{{ url_for('user_edit', uid=u.id) }}">Redaktə</a>
+{% if u.id != me.id %}<form method="post" action="{{ url_for('user_delete', uid=u.id) }}" style="display:inline" onsubmit="return confirm('Silinsin?')"><button class="btn bad sm">Sil</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div>{% endblock %}

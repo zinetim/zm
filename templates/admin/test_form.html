@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Test{% endblock %}{% block body %}
+<h1>{{ 'Testi redaktə et' if t.id else 'Yeni test' }}</h1>
+<form method="post"><div class="card">
+<label>Başlıq</label><input type="text" name="title" value="{{ t.title or '' }}" required>
+<label>Təsvir</label><textarea name="description" rows="2">{{ t.description or '' }}</textarea>
+<label><input type="checkbox" name="public" value="1" {{ 'checked' if t.public or not t.id }}> Ümumi (bütün istifadəçilərə görünsün)</label>
+<h2 style="margin-top:14px">Fərdi təyin (ümumi deyilsə, yalnız seçilənlər görəcək)</h2>
+<div class="grid">{% for u in users %}<label class="opt" style="margin:0"><input type="checkbox" name="assign" value="{{ u.id }}" {{ 'checked' if u in t.assigned }}> {{ u.name }} <small>({{ u.email }})</small></label>{% else %}<p>İstifadəçi yoxdur</p>{% endfor %}</div>
+</div>
+{% for i in range(10) %}{% set q = qs[i] if i < qs|length else none %}
+<div class="qrow"><b>Sual {{ i+1 }}</b>
+<input type="text" name="q{{ i }}" placeholder="Sual mətni (boşdursa, bu sual atılır)" value="{{ q.text if q else '' }}">
+{% for j in range(4) %}<div style="display:flex;gap:8px;align-items:center"><input type="radio" name="c{{ i }}" value="{{ j }}" title="Düzgün cavab" {{ 'checked' if q and q.correct == j }}><input type="text" name="o{{ i }}_{{ j }}" placeholder="Variant {{ j+1 }}" value="{{ q.options[j] if q and q.options|length > j else '' }}"></div>{% endfor %}
+</div>{% endfor %}
+<button class="btn">Yadda saxla</button> <a class="btn gh" href="{{ url_for('tests_admin') }}">Geri</a>
+</form>{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Testlər{% endblock %}{% block body %}
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>Testlər</h1><a class="btn" href="{{ url_for('test_new') }}">+ Yeni test</a></div>
+<div class="card"><table><tr><th>Test</th><th>Sual</th><th>Görünüş</th><th>Cəhd</th><th></th></tr>
+{% for t in tests %}<tr><td>{{ t.title }}</td><td>{{ t.questions|length }}</td>
+<td>{% if t.public %}<span class="badge">Ümumi</span>{% else %}<span class="badge">Fərdi ({{ t.assigned|length }})</span>{% endif %}</td>
+<td>{{ t.attempts|length }}</td>
+<td style="white-space:nowrap"><a class="btn gh sm" href="{{ url_for('test_edit', tid=t.id) }}">Redaktə</a>
+<form method="post" action="{{ url_for('test_delete', tid=t.id) }}" style="display:inline" onsubmit="return confirm('Silinsin?')"><button class="btn bad sm">Sil</button></form></td></tr>
+{% else %}<tr><td>Test yoxdur</td></tr>{% endfor %}</table></div>{% endblock %}
