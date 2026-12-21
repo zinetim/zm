@@ -6,7 +6,7 @@ pip install -r requirements.txt
 python app.py
 ```
 Sonra http://127.0.0.1:5000 ünvanını açın.
-Standart admin: admin@kurikulum.az / admin12345 (ADMIN_EMAIL və ADMIN_PASSWORD env dəyişənləri ilə dəyişin).
+Standart admin: admin@zulu.az / admin12345 (ADMIN_EMAIL və ADMIN_PASSWORD env dəyişənləri ilə dəyişin).
 
 ## GitHub-a yükləmək
 ```
