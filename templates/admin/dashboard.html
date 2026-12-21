@@ -1,18 +1,21 @@
-{% extends "base.html" %}{% block title %}Admin{% endblock %}{% block body %}
-<h1>Admin panel</h1>
+{% extends "base.html" %}{% block title %}Statistika{% endblock %}{% block body %}
+<h1>Statistika</h1>
+<p class="sub">Platformanın ümumi göstəriciləri və aylıq hesabat</p>
 <div class="grid">
-<div class="card"><div class="num">{{ stats.users }}</div>İstifadəçi</div>
-<div class="card"><div class="num">{{ stats.lessons }}</div>Dərs</div>
-<div class="card"><div class="num">{{ stats.tests }}</div>Test</div>
-<div class="card"><div class="num">{{ stats.attempts }}</div>Həll edilən cəhd</div>
+  <div class="card kpi"><span class="ico c1"><i class="fa-solid fa-users"></i></span><div class="num">{{ stats.users }}</div><span class="muted">İstifadəçi</span></div>
+  <div class="card kpi"><span class="ico c2"><i class="fa-solid fa-book-open"></i></span><div class="num">{{ stats.lessons }}</div><span class="muted">Dərs</span></div>
+  <div class="card kpi"><span class="ico c3"><i class="fa-solid fa-clipboard-check"></i></span><div class="num">{{ stats.tests }}</div><span class="muted">Test</span></div>
+  <div class="card kpi"><span class="ico c4"><i class="fa-solid fa-square-poll-vertical"></i></span><div class="num">{{ stats.attempts }}</div><span class="muted">Həll edilən cəhd</span></div>
 </div>
-<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Aylıq statistika</h2><a class="btn sm" href="{{ url_for('report_csv') }}">CSV yüklə</a></div>
-<div class="bars">{% for r in rows %}<div class="bar" style="height:{{ (r.n*100//mx) or 2 }}%"><b>{{ r.n }}</b><small>{{ r.m }}</small></div>{% else %}<p>Məlumat yoxdur</p>{% endfor %}</div>
-<table style="margin-top:30px"><tr><th>Ay</th><th>Cəhd</th><th>Aktiv istifadəçi</th><th>Orta bal</th></tr>
-{% for r in rows|reverse %}<tr><td>{{ r.m }}</td><td>{{ r.n }}</td><td>{{ r.u }}</td><td>{{ r.avg }}%</td></tr>{% endfor %}</table></div>
-<div class="grid">
-<a class="card" href="{{ url_for('users') }}"><h2>👥 İstifadəçilər</h2>Yeni istifadəçi yarat, redaktə et, deaktiv et</a>
-<a class="card" href="{{ url_for('lessons_admin') }}"><h2>📘 Dərslər</h2>Dərs və YouTube video əlavə et</a>
-<a class="card" href="{{ url_for('tests_admin') }}"><h2>📝 Testlər</h2>Test yarat, redaktə et, ümumi və ya fərdi təyin et</a>
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <h2><i class="fa-solid fa-chart-column" style="color:var(--p)"></i> Aylıq cəhdlər</h2>
+    <a class="btn gh sm" href="{{ url_for('report_csv') }}"><i class="fa-solid fa-download"></i> CSV yüklə</a>
+  </div>
+  <div class="bars">{% for r in rows %}<div class="bar" style="height:{{ (r.n*100//mx) or 3 }}%"><b>{{ r.n }}</b><small>{{ r.m }}</small></div>{% else %}<p class="muted">Məlumat yoxdur</p>{% endfor %}</div>
+  <table style="margin-top:34px">
+    <thead><tr><th>Ay</th><th>Cəhd</th><th>Aktiv istifadəçi</th><th>Orta bal</th></tr></thead>
+    <tbody>{% for r in rows|reverse %}<tr><td>{{ r.m }}</td><td>{{ r.n }}</td><td>{{ r.u }}</td><td><span class="badge {{ 'ok' if r.avg >= 60 else 'warn' }}">{{ r.avg }}%</span></td></tr>{% endfor %}</tbody>
+  </table>
 </div>
 {% endblock %}
