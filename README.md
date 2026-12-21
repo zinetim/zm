@@ -30,3 +30,27 @@ git push -u origin main
 - Reytinq (TOP 10) və istifadəçi nəticələri.
 - Admin: aylıq statistika, cəhd sayı, orta bal, CSV hesabat.
 - Hər istifadəçinin emaili səhifədə su nişanı (watermark) kimi görünür.
+
+## Fayl strukturu
+```
+app.py                  # bütün marşrutlar, modellər, admin və istifadəçi məntiqi
+templates/
+  base.html             # ümumi tərtibat, menyu, su nişanı
+  index.html            # istifadəçi əsas səhifəsi (dərslər, testlər, reytinq)
+  login.html            # giriş
+  lesson.html           # dərs + video pleyeri
+  test.html             # testi həll etmə
+  result.html           # nəticə
+  admin/
+    dashboard.html      # admin panel: statistika və aylıq hesabat
+    users.html          # istifadəçilər siyahısı
+    user_form.html      # istifadəçi yarat / redaktə et
+    lessons.html        # dərslər siyahısı
+    lesson_form.html    # dərs yarat / redaktə et
+    tests.html          # testlər siyahısı
+    test_form.html      # test, suallar, ümumi/fərdi təyinat
+static/
+  css/style.css         # dizayn
+  js/app.js             # ekran görüntüsü/kopyalama qorunması
+  js/video.js           # video pleyeri yüklənməsi
+```
