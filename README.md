@@ -1,0 +1,32 @@
+# Kurikulum təlim platforması
+
+## Lokal işə salmaq
+```
+pip install -r requirements.txt
+python app.py
+```
+Sonra http://127.0.0.1:5000 ünvanını açın.
+Standart admin: admin@kurikulum.az / admin12345 (ADMIN_EMAIL və ADMIN_PASSWORD env dəyişənləri ilə dəyişin).
+
+## GitHub-a yükləmək
+```
+git init
+git add .
+git commit -m "ilk versiya"
+git branch -M main
+git remote add origin https://github.com/SIZIN-ADINIZ/kurikulum.git
+git push -u origin main
+```
+
+## Render.com-da yerləşdirmək
+1. render.com → New → Blueprint → GitHub reposunu seçin (render.yaml avtomatik web servis + PostgreSQL yaradır).
+2. ADMIN_EMAIL və ADMIN_PASSWORD dəyərlərini daxil edin, Deploy edin.
+3. Admin ilə daxil olun → Admin panel → İstifadəçilər: istifadəçi yaradın. İstifadəçi həmin email/şifrə ilə daxil olur.
+
+## İmkanlar
+- Yalnız admin istifadəçi yaradır (özünüz qeydiyyatdan keçə bilmirsiniz).
+- Dərslər: mətn + YouTube video (link göstərilmir, yalnız pleyer).
+- Testlər: 10-a qədər sual, düzgün cavab seçimi, ümumi və ya fərdi (seçilmiş istifadəçilər) təyinat.
+- Reytinq (TOP 10) və istifadəçi nəticələri.
+- Admin: aylıq statistika, cəhd sayı, orta bal, CSV hesabat.
+- Hər istifadəçinin emaili səhifədə su nişanı (watermark) kimi görünür.
