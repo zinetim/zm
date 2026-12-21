@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+<h1>Salam, {{ me.name }} 👋</h1>
+<div class="grid">
+<div class="card"><h2>📘 Dərslər</h2>{% for l in lessons %}<p><a href="{{ url_for('lesson', lid=l.id) }}">{{ l.title }}</a> {% if l.youtube_id %}<span class="badge">🎬 Video</span>{% endif %}</p>{% else %}<p style="color:var(--m)">Hələ dərs yoxdur.</p>{% endfor %}</div>
+<div class="card"><h2>📝 Testlər</h2>{% for t in tests %}<p><b>{{ t.title }}</b> <span class="badge">{{ t.questions|length }} sual</span> <a class="btn sm" href="{{ url_for('take_test', tid=t.id) }}">Başla</a></p>{% else %}<p style="color:var(--m)">Sizə açıq test yoxdur.</p>{% endfor %}</div>
+<div class="card"><h2>🏆 Reytinq (TOP 10)</h2><table>{% for r in board %}<tr><td>{{ loop.index }}</td><td>{{ r.name }}</td><td>{{ r.avg }}%</td><td>{{ r.n }} cəhd</td></tr>{% else %}<tr><td>Hələ nəticə yoxdur</td></tr>{% endfor %}</table></div>
+</div>
+<div class="card"><h2>Mənim nəticələrim</h2><table>{% for a in my %}<tr><td>{{ a.test.title }}</td><td>{{ a.score }}/{{ a.total }}</td><td>{{ a.created.strftime('%d.%m.%Y') }}</td><td><a href="{{ url_for('result', aid=a.id) }}">Bax</a></td></tr>{% else %}<tr><td>Hələ test həll etməmisiniz</td></tr>{% endfor %}</table></div>
+{% endblock %}

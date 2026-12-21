@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}{{ t.title }}{% endblock %}{% block body %}
+<h1>{{ t.title }}</h1><p style="color:var(--m)">{{ t.description }}</p>
+<form method="post">
+{% for q in t.questions %}<div class="card"><h2>{{ loop.index }}. {{ q.text }}</h2>
+{% for o in q.options %}<label class="opt"><input type="radio" name="q{{ q.id }}" value="{{ loop.index0 }}" required>{{ o }}</label>{% endfor %}</div>{% endfor %}
+{% if t.questions %}<button class="btn">Testi təqdim et</button>{% else %}<p>Bu testdə hələ sual yoxdur.</p>{% endif %}
+</form>{% endblock %}

@@ -1,1 +1,12 @@
-
+<!doctype html><html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Kurikulum{% endblock %} · Təlim</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head>
+<body>
+<header><a class="logo" href="/">📚 Kurikulum</a>
+<nav>{% if me %}{% if me.is_admin %}<a href="{{ url_for('admin') }}">Admin panel</a>{% endif %}<a href="{{ url_for('dashboard') }}">Əsas səhifə</a><a href="{{ url_for('logout') }}">Çıxış</a>{% else %}<a href="{{ url_for('login') }}">Giriş</a>{% endif %}</nav></header>
+<main>
+{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+{% block body %}{% endblock %}
+</main>
+{% if me %}<div class="wm">{% for _ in range(40) %}<span>{{ me.email }}</span>{% endfor %}</div>{% endif %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script></body></html>
