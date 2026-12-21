@@ -2,6 +2,7 @@ import os
 import re
 from datetime import datetime, timedelta
 from functools import wraps
+import uuid
 
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect,
                    render_template, request, session, url_for)
@@ -79,6 +80,22 @@ class Attempt(db.Model):
     test = db.relationship("Test", backref=db.backref("attempts", cascade="all, delete-orphan"))
 
 
+TRAINER = "Zülfüqar Mayilov"
+MONTHS = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"]
+
+
+class Certificate(db.Model):
+    __tablename__ = "certificates"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    month = db.Column(db.String(7), nullable=False)
+    rank = db.Column(db.Integer, nullable=False)
+    avg = db.Column(db.Integer, default=0)
+    code = db.Column(db.String(12), unique=True, default=lambda: uuid.uuid4().hex[:12].upper())
+    created = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship("User")
+
+
 # ---------- helpers ----------
 def yt_id(url):
     m = re.search(r"(?:v=|youtu\.be/|embed/|shorts/)([\w-]{11})", url or "")
@@ -141,6 +158,44 @@ def monthly():
             for k, x in sorted(m.items())][-12:]
 
 
+def month_ranking(m):
+    d = {}
+    for a in Attempt.query.all():
+        if a.created.strftime("%Y-%m") != m:
+            continue
+        x = d.setdefault(a.user_id, {"uid": a.user_id, "name": a.user.name, "s": 0.0, "n": 0})
+        x["s"] += score_pct(a.score, a.total)
+        x["n"] += 1
+    rows = [{"uid": x["uid"], "name": x["name"], "avg": round(x["s"] / x["n"]), "n": x["n"]} for x in d.values()]
+    return sorted(rows, key=lambda r: (-r["avg"], -r["n"]))[:3]
+
+
+def award_monthly():
+    # Bitmiş hər ay üçün ilk 3 nəfərə avtomatik sertifikat verilir (hər ay bir dəfə).
+    cur = datetime.utcnow().strftime("%Y-%m")
+    months = {a.created.strftime("%Y-%m") for a in Attempt.query.all()}
+    added = False
+    for m in sorted(months):
+        if m >= cur or Certificate.query.filter_by(month=m).first():
+            continue
+        for i, r in enumerate(month_ranking(m), 1):
+            db.session.add(Certificate(user_id=r["uid"], month=m, rank=i, avg=r["avg"]))
+            added = True
+    if added:
+        db.session.commit()
+
+
+def motivation(score, total):
+    pct = score_pct(score, total)
+    if total and score == total:
+        return f"Mükəmməl! {total} sualın hamısına doğru cavab verdiniz. Bu ayın ulduzusunuz!"
+    if pct >= 80:
+        return f"Əla nəticə! {total} sualın {score}-na doğru cavab verdiniz. Zirvəyə çox yaxınsınız."
+    if pct >= 60:
+        return f"Yaxşı irəliləyiş! {total} sualın {score}-na doğru cavab verdiniz. Bir az da çalışın."
+    return "Hər cəhd bir addımdır. Dərsləri yenidən izləyin və növbəti dəfə daha yüksək nəticə alın!"
+
+
 @app.context_processor
 def inject_user():
     return {"me": g.get("user")}
@@ -175,10 +230,17 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
+    award_monthly()
     lessons = Lesson.query.order_by(Lesson.id).all()
     tests = [t for t in Test.query.order_by(Test.id).all() if can_take(t)]
-    my = Attempt.query.filter_by(user_id=g.user.id).order_by(Attempt.created.desc()).limit(10).all()
-    return render_template("index.html", lessons=lessons, tests=tests, my=my, board=leaderboard()[:10])
+    mine = Attempt.query.filter_by(user_id=g.user.id).order_by(Attempt.created.desc()).all()
+    done = {a.test_id: a.id for a in mine}
+    prev = datetime.utcnow().replace(day=1) - timedelta(days=1)
+    certs = Certificate.query.filter_by(user_id=g.user.id).order_by(Certificate.id.desc()).all()
+    cert_rows = [{"id": c.id, "rank": c.rank, "label": f"{MONTHS[int(c.month[5:]) - 1]} {c.month[:4]}"} for c in certs]
+    return render_template("index.html", lessons=lessons, tests=tests, my=mine[:10], done=done,
+                           board=leaderboard()[:10], winners=month_ranking(prev.strftime("%Y-%m")),
+                           last_month_name=f"{MONTHS[prev.month - 1]} {prev.year}", cert_rows=cert_rows)
 
 
 @app.route("/lessons/<int:lid>")
@@ -194,7 +256,7 @@ def video(lid):
     l = db.get_or_404(Lesson, lid)
     if not l.youtube_id:
         abort(404)
-    r = jsonify(src=f"https://www.youtube-nocookie.com/embed/{l.youtube_id}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3")
+    r = jsonify(src=f"https://www.youtube-nocookie.com/embed/{l.youtube_id}?enablejsapi=1&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1")
     r.headers["Cache-Control"] = "no-store"
     return r
 
@@ -205,7 +267,14 @@ def take_test(tid):
     t = db.get_or_404(Test, tid)
     if not can_take(t):
         abort(403)
+    prev = Attempt.query.filter_by(user_id=g.user.id, test_id=t.id).first()
+    if prev and not g.user.is_admin:
+        flash("Bu testi yalnız bir dəfə həll etmək olar. Nəticənizə baxa bilərsiniz.")
+        return redirect(url_for("result", aid=prev.id))
     if request.method == "POST":
+        if not t.questions:
+            flash("Bu testdə hələ sual yoxdur.")
+            return redirect(url_for("dashboard"))
         score = sum(1 for q in t.questions if request.form.get(f"q{q.id}", type=int) == q.correct)
         a = Attempt(user_id=g.user.id, test_id=t.id, score=score, total=len(t.questions))
         db.session.add(a)
@@ -220,7 +289,7 @@ def result(aid):
     a = db.get_or_404(Attempt, aid)
     if a.user_id != g.user.id and not g.user.is_admin:
         abort(403)
-    return render_template("result.html", a=a, pct=score_pct(a.score, a.total))
+    return render_template("result.html", a=a, pct=score_pct(a.score, a.total), msg=motivation(a.score, a.total))
 
 
 # ---------- admin: overview & reports ----------
@@ -287,6 +356,7 @@ def user_delete(uid):
     if u.id != g.user.id:
         db.session.execute(test_users.delete().where(test_users.c.user_id == u.id))
         Attempt.query.filter_by(user_id=u.id).delete()
+        Certificate.query.filter_by(user_id=u.id).delete()
         db.session.delete(u)
         db.session.commit()
     return redirect(url_for("users"))
@@ -368,6 +438,17 @@ def test_delete(tid):
     db.session.delete(db.get_or_404(Test, tid))
     db.session.commit()
     return redirect(url_for("tests_admin"))
+
+
+@app.route("/certificates/<int:cid>")
+@login_required
+def certificate(cid):
+    c = db.get_or_404(Certificate, cid)
+    if c.user_id != g.user.id and not g.user.is_admin:
+        abort(403)
+    y, mo = c.month.split("-")
+    return render_template("certificate.html", c=c, trainer=TRAINER,
+                           month_name=f"{MONTHS[int(mo) - 1]} {y}", issued=c.created.strftime("%d.%m.%Y"))
 
 
 with app.app_context():
