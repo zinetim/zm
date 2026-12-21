@@ -20,7 +20,7 @@
   </section>
   <section class="card">
     <h2><i class="fa-solid fa-certificate" style="color:var(--p)"></i> Sertifikatlarım</h2>
-    {% for c in cert_rows %}<a class="row-link" href="{{ url_for('certificate', cid=c.id) }}"><span class="badge ok">#{{ c.rank }}</span>{{ c.label }}<i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+    {% for c in cert_rows %}<a class="row-link" href="{{ url_for('certificate', cid=c.id) }}"><span class="badge ok">{{ 'Aylıq' if c.rank else 'Təqdim' }}</span>{{ c.label }}<i class="fa-solid fa-arrow-up-right-from-square"></i></a>
     {% else %}<p class="muted">Hələ sertifikat yoxdur. Ayın ilk üçlüyünə daxil olun!</p>{% endfor %}
   </section>
 </div>
