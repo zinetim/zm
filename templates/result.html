@@ -1,8 +1,11 @@
 {% extends "base.html" %}{% block title %}Nəticə{% endblock %}{% block body %}
-<div class="card" style="text-align:center;padding:40px">
-<h1>{{ a.test.title }}</h1>
-<div class="num" style="font-size:56px">{{ a.score }} / {{ a.total }}</div>
-<p style="font-size:20px">Nəticə: <b>{{ pct }}%</b></p>
-<p>{% if pct>=80 %}🌟 Əla!{% elif pct>=50 %}👍 Yaxşı, davam edin!{% else %}💪 Təkrar edin, mütləq alınacaq.{% endif %}</p>
-<a class="btn" href="{{ url_for('dashboard') }}">Əsas səhifə</a></div>
+<section class="card result">
+  <span class="ico c4 big" style="margin:0 auto 18px"><i class="fa-solid {{ 'fa-trophy' if pct >= 80 else 'fa-medal' if pct >= 60 else 'fa-seedling' }}"></i></span>
+  <p class="eyebrow">{{ a.test.title }}</p>
+  <div class="score">{{ a.score }}<span> / {{ a.total }}</span></div>
+  <p class="lead" style="margin-top:20px">{{ msg }}</p>
+  <div class="progress big"><span style="width:{{ pct }}%"></span></div>
+  <p class="muted">Nəticə: <b>{{ pct }}%</b></p>
+  <div class="row-btns" style="justify-content:center"><a class="btn" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-house"></i> Ana səhifə</a></div>
+</section>
 {% endblock %}

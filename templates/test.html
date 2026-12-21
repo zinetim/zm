@@ -1,7 +1,36 @@
 {% extends "base.html" %}{% block title %}{{ t.title }}{% endblock %}{% block body %}
-<h1>{{ t.title }}</h1><p style="color:var(--m)">{{ t.description }}</p>
-<form method="post">
-{% for q in t.questions %}<div class="card"><h2>{{ loop.index }}. {{ q.text }}</h2>
-{% for o in q.options %}<label class="opt"><input type="radio" name="q{{ q.id }}" value="{{ loop.index0 }}" required>{{ o }}</label>{% endfor %}</div>{% endfor %}
-{% if t.questions %}<button class="btn">Testi təqdim et</button>{% else %}<p>Bu testdə hələ sual yoxdur.</p>{% endif %}
-</form>{% endblock %}
+<form method="post" id="quiz" class="quiz">
+  <section class="card intro" data-screen="intro">
+    <span class="ico c2 big"><i class="fa-solid fa-scroll"></i></span>
+    <p class="eyebrow">Yeni macəra</p>
+    <h1>{{ t.title }}</h1>
+    <p class="lead">{{ t.description or 'Hər sual yolun növbəti mərhələsidir. Biliyinizi sınayın və öz səviyyənizi görün.' }}</p>
+    <ul class="facts">
+      <li><i class="fa-solid fa-list-check"></i>{{ t.questions|length }} mərhələ</li>
+      <li><i class="fa-solid fa-lock"></i>Yalnız 1 dəfə həll etmək olar</li>
+    </ul>
+    <button type="button" class="btn" data-start>Macəraya başla <i class="fa-solid fa-arrow-right"></i></button>
+  </section>
+
+  <div class="progress"><span data-bar></span></div>
+
+  {% for q in t.questions %}
+  <section class="card step" hidden>
+    <p class="eyebrow">Mərhələ {{ loop.index }} / {{ loop.length }}</p>
+    <h2 class="qtext">{{ q.text }}</h2>
+    {% for o in q.options %}
+    <label class="opt"><input type="radio" name="q{{ q.id }}" value="{{ loop.index0 }}"><span>{{ o }}</span></label>
+    {% endfor %}
+    <div class="nav-row">
+      <button type="button" class="btn gh" data-prev><i class="fa-solid fa-arrow-left"></i> Geri</button>
+      {% if loop.last %}
+      <button type="submit" class="btn" data-submit>Bitir <i class="fa-solid fa-flag-checkered"></i></button>
+      {% else %}
+      <button type="button" class="btn" data-next>Növbəti <i class="fa-solid fa-arrow-right"></i></button>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</form>
+<script src="{{ url_for('static', filename='js/quiz.js') }}" defer></script>
+{% endblock %}

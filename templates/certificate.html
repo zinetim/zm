@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Sertifikat{% endblock %}{% block body %}
+<style>@media print{body{display:block!important;background:#fff}}</style>
+<div class="noprint row-btns" style="justify-content:space-between;margin:0 0 18px">
+  <a class="btn gh" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-arrow-left"></i> Geri</a>
+  <button class="btn" onclick="window.print()"><i class="fa-solid fa-file-pdf"></i> PDF kimi saxla / çap et</button>
+</div>
+<div class="cert"><div class="cert-in">
+  <span class="cert-badge"><i class="fa-solid fa-award"></i></span>
+  <p class="eyebrow">Sertifikat</p>
+  <h1>{{ c.user.name }}</h1>
+  <p class="lead">{{ month_name }} ayında platformanın <b>{{ c.rank }}-ci yeri</b> üzrə ən yüksək orta nəticəni ({{ c.avg }}%) göstərdiyiniz üçün bu sertifikat təqdim olunur.</p>
+  <div class="sign">
+    <div><b>{{ trainer }}</b><span>Təlimçi</span></div>
+    <div><b>{{ issued }}</b><span>Verilmə tarixi</span></div>
+    <div><b>{{ c.code }}</b><span>Sertifikat kodu</span></div>
+  </div>
+</div></div>
+{% endblock %}
