@@ -1,9 +1,53 @@
-{% extends "base.html" %}{% block body %}
-<h1>Salam, {{ me.name }} 👋</h1>
+{% extends "base.html" %}{% block title %}Ana səhifə{% endblock %}{% block body %}
+<section class="hero">
+  <h1>Salam, {{ me.name }}</h1>
+  <p>Dərslərinizi izləyin, testləri həll edin və reytinqdə yerinizi görün.</p>
+  <div class="stats">
+    <div><b>{{ lessons|length }}</b>dərs</div>
+    <div><b>{{ tests|length }}</b>açıq test</div>
+    <div><b>{{ my|length }}</b>son cəhd</div>
+  </div>
+</section>
+
+<h2><span class="ico c1" style="width:34px;height:34px;border-radius:11px;font-size:14px"><i class="fa-solid fa-book-open"></i></span>Dərslər</h2>
 <div class="grid">
-<div class="card"><h2>📘 Dərslər</h2>{% for l in lessons %}<p><a href="{{ url_for('lesson', lid=l.id) }}">{{ l.title }}</a> {% if l.youtube_id %}<span class="badge">🎬 Video</span>{% endif %}</p>{% else %}<p style="color:var(--m)">Hələ dərs yoxdur.</p>{% endfor %}</div>
-<div class="card"><h2>📝 Testlər</h2>{% for t in tests %}<p><b>{{ t.title }}</b> <span class="badge">{{ t.questions|length }} sual</span> <a class="btn sm" href="{{ url_for('take_test', tid=t.id) }}">Başla</a></p>{% else %}<p style="color:var(--m)">Sizə açıq test yoxdur.</p>{% endfor %}</div>
-<div class="card"><h2>🏆 Reytinq (TOP 10)</h2><table>{% for r in board %}<tr><td>{{ loop.index }}</td><td>{{ r.name }}</td><td>{{ r.avg }}%</td><td>{{ r.n }} cəhd</td></tr>{% else %}<tr><td>Hələ nəticə yoxdur</td></tr>{% endfor %}</table></div>
+  {% for l in lessons %}
+  <a class="card" href="{{ url_for('lesson', lid=l.id) }}">
+    <span class="ico c1"><i class="fa-solid fa-book-open"></i></span>
+    <h2 style="margin:16px 0 10px">{{ l.title }}</h2>
+    {% if l.youtube_id %}<span class="badge"><i class="fa-solid fa-circle-play"></i> Video</span>{% endif %}
+  </a>
+  {% else %}<div class="card"><p class="muted">Hələ dərs yoxdur.</p></div>{% endfor %}
 </div>
-<div class="card"><h2>Mənim nəticələrim</h2><table>{% for a in my %}<tr><td>{{ a.test.title }}</td><td>{{ a.score }}/{{ a.total }}</td><td>{{ a.created.strftime('%d.%m.%Y') }}</td><td><a href="{{ url_for('result', aid=a.id) }}">Bax</a></td></tr>{% else %}<tr><td>Hələ test həll etməmisiniz</td></tr>{% endfor %}</table></div>
+
+<h2 style="margin-top:14px"><span class="ico c2" style="width:34px;height:34px;border-radius:11px;font-size:14px"><i class="fa-solid fa-clipboard-check"></i></span>Testlər</h2>
+<div class="grid">
+  {% for t in tests %}
+  <div class="card">
+    <span class="ico c2"><i class="fa-solid fa-pen-to-square"></i></span>
+    <h2 style="margin:16px 0 6px">{{ t.title }}</h2>
+    <p class="muted" style="margin:0 0 16px">{{ t.questions|length }} sual</p>
+    <a class="btn sm" href="{{ url_for('take_test', tid=t.id) }}"><i class="fa-solid fa-play"></i> Başla</a>
+  </div>
+  {% else %}<div class="card"><p class="muted">Sizə açıq test yoxdur.</p></div>{% endfor %}
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+  <div class="card">
+    <h2><i class="fa-solid fa-trophy" style="color:#f59e0b"></i> Reytinq (TOP 10)</h2>
+    <table><tbody>
+    {% for r in board %}
+      <tr><td><span class="badge {{ 'warn' if loop.index <= 3 }}">#{{ loop.index }}</span></td><td><b>{{ r.name }}</b></td><td>{{ r.avg }}%</td><td class="muted">{{ r.n }} cəhd</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Hələ nəticə yoxdur</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  <div class="card">
+    <h2><i class="fa-solid fa-chart-simple" style="color:var(--p)"></i> Mənim nəticələrim</h2>
+    <table><tbody>
+    {% for a in my %}
+      <tr><td>{{ a.test.title }}</td><td><b>{{ a.score }}/{{ a.total }}</b></td><td class="muted">{{ a.created.strftime('%d.%m.%Y') }}</td><td><a class="btn gh sm" href="{{ url_for('result', aid=a.id) }}">Bax</a></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Hələ test həll etməmisiniz</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</div>
 {% endblock %}

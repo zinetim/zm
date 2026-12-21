@@ -1,7 +1,21 @@
 {% extends "base.html" %}{% block title %}Giriş{% endblock %}{% block body %}
-<div class="card login"><h1>Giriş</h1>
-<form method="post"><label>Email</label><input type="email" name="email" required autofocus>
-<label>Şifrə</label><input type="password" name="password" required>
-<button class="btn" style="width:100%">Daxil ol</button></form>
-<p style="color:var(--m);font-size:13px;margin-top:16px">Hesablar yalnız admin tərəfindən yaradılır.</p></div>
+<div class="auth">
+  <div class="left">
+    <span class="ico" style="background:rgba(255,255,255,.18);width:58px;height:58px;font-size:24px;margin-bottom:26px"><i class="fa-solid fa-graduation-cap"></i></span>
+    <h1>Təlim platforması</h1>
+    <p style="opacity:.92;font-size:17px;max-width:440px;line-height:1.6">Dərslər, videolar və testlər bir yerdə. Nəticələrinizi izləyin və reytinqdə irəliləyin.</p>
+  </div>
+  <div class="right">
+    <form method="post">
+      <h1 style="font-size:28px">Xoş gəlmisiniz</h1>
+      <p class="sub">Hesabınıza daxil olun</p>
+      <label>Email</label>
+      <input type="email" name="email" required autofocus>
+      <label>Şifrə</label>
+      <input type="password" name="password" required>
+      <button class="btn full"><i class="fa-solid fa-arrow-right-to-bracket"></i> Daxil ol</button>
+      <p class="muted" style="font-size:13px;margin-top:18px"><i class="fa-solid fa-circle-info"></i> Hesablar yalnız admin tərəfindən yaradılır.</p>
+    </form>
+  </div>
+</div>
 {% endblock %}

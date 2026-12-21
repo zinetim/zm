@@ -1,12 +1,50 @@
-<!doctype html><html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}Kurikulum{% endblock %} · Təlim</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
 <body>
-<header><a class="logo" href="/">📚 Kurikulum</a>
-<nav>{% if me %}{% if me.is_admin %}<a href="{{ url_for('admin') }}">Admin panel</a>{% endif %}<a href="{{ url_for('dashboard') }}">Əsas səhifə</a><a href="{{ url_for('logout') }}">Çıxış</a>{% else %}<a href="{{ url_for('login') }}">Giriş</a>{% endif %}</nav></header>
-<main>
-{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
-{% block body %}{% endblock %}
+{% set admin_area = request.path.startswith('/admin') and me and me.is_admin %}
+
+{% if me %}
+<header class="top">
+  <div style="display:flex;align-items:center;gap:12px">
+    {% if admin_area %}<button class="btn gh sm burger" data-toggle-side aria-label="Menyu"><i class="fa-solid fa-bars"></i></button>{% endif %}
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="ico c1"><i class="fa-solid fa-graduation-cap"></i></span>Kurikulum</a>
+  </div>
+  <nav class="nav">
+    {% if me.is_admin and not admin_area %}<a href="{{ url_for('admin') }}"><i class="fa-solid fa-gauge-high"></i><span>Admin</span></a>{% endif %}
+    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint == 'dashboard' }}"><i class="fa-solid fa-house"></i><span>Ana səhifə</span></a>
+    <a href="{{ url_for('logout') }}"><i class="fa-solid fa-right-from-bracket"></i><span>Çıxış</span></a>
+  </nav>
+</header>
+{% endif %}
+
+<div class="{{ 'shell' if admin_area else 'page' }}">
+{% if admin_area %}
+<aside class="side">
+  <div class="lbl">İdarəetmə</div>
+  <a class="{{ 'on' if request.path == '/admin' }}" href="{{ url_for('admin') }}"><i class="fa-solid fa-chart-pie"></i> Statistika</a>
+  <a class="{{ 'on' if '/admin/users' in request.path }}" href="{{ url_for('users') }}"><i class="fa-solid fa-users"></i> İstifadəçilər</a>
+  <a class="{{ 'on' if '/admin/lessons' in request.path }}" href="{{ url_for('lessons_admin') }}"><i class="fa-solid fa-book-open"></i> Dərslər</a>
+  <a class="{{ 'on' if '/admin/tests' in request.path }}" href="{{ url_for('tests_admin') }}"><i class="fa-solid fa-clipboard-check"></i> Testlər</a>
+  <a href="{{ url_for('report_csv') }}"><i class="fa-solid fa-file-csv"></i> Aylıq hesabat (CSV)</a>
+  <div class="lbl">Sayt</div>
+  <a href="{{ url_for('dashboard') }}"><i class="fa-solid fa-eye"></i> İstifadəçi görünüşü</a>
+  <a href="{{ url_for('logout') }}"><i class="fa-solid fa-right-from-bracket"></i> Çıxış</a>
+</aside>
+{% endif %}
+<main class="main">
+  {% for m in get_flashed_messages() %}<div class="flash"><i class="fa-solid fa-circle-info"></i>{{ m }}</div>{% endfor %}
+  {% block body %}{% endblock %}
 </main>
+</div>
+
 {% if me %}<div class="wm">{% for _ in range(40) %}<span>{{ me.email }}</span>{% endfor %}</div>{% endif %}
-<script src="{{ url_for('static', filename='js/app.js') }}"></script></body></html>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
